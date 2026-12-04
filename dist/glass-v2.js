@@ -28,11 +28,12 @@
   if(!layer)return;const p=current,distance=Math.max(0,scrollY-heroTop),active=p>.001&&p<.998;
   hero.classList.toggle('glass-source-hidden',distance>1&&distance<span+height);layer.hidden=!active;layer.dataset.progress=p.toFixed(3);if(!active)return;
   const opening=smooth(clamp(p/.19)),release=smooth(clamp((p-.19)/.81));
-  shards.forEach(s=>{const q=smooth(clamp((p-.19-s.delay)/(.81-s.delay))),x=s.x*(opening*70+q*innerWidth*.72),y=s.y*(opening*24+q*height*1.1)-distance*.48;
-   s.element.style.transform=`translate3d(${x}px,${y}px,${q*55}px) rotateX(${s.rx*q}deg) rotateY(${s.ry*q}deg) rotateZ(${s.rz*q}deg)`;s.element.style.opacity=String(1-smooth(clamp((p-.69)/.31)));s.edge.style.opacity=String(.35+opening*.45-release*.3);s.tint.style.opacity=String(.65*(1-release));});
+  const mobile=innerWidth<480,motionScale=mobile?.28:1;
+  shards.forEach(s=>{const q=smooth(clamp((p-.19-s.delay)/(.81-s.delay))),x=s.x*(opening*70+q*innerWidth*.72)*motionScale,y=s.y*(opening*24+q*height*1.1)-distance*.48;
+   s.element.style.transform=`translate3d(${x}px,${y}px,${q*55*motionScale}px) rotateX(${s.rx*q*motionScale}deg) rotateY(${s.ry*q*motionScale}deg) rotateZ(${s.rz*q*motionScale}deg)`;s.element.style.opacity=String(1-smooth(clamp((p-.69)/.31)));s.edge.style.opacity=String(.35+opening*.45-release*.3);s.tint.style.opacity=String(.65*(1-release));});
  }
  function tick(){frame=0;current+=(target-current)*.115;if(Math.abs(target-current)<.0005)current=target;render();if(current!==target)frame=requestAnimationFrame(tick);}
- function schedule(){if(motion.matches)return;target=clamp((scrollY-heroTop)/span);if(!frame)frame=requestAnimationFrame(tick);}
+ function schedule(){if(motion.matches)return;target=clamp((scrollY-heroTop)/span);if(target===0){if(frame)cancelAnimationFrame(frame);frame=0;current=0;render();return;}if(!frame)frame=requestAnimationFrame(tick);}
  addEventListener('scroll',schedule,{passive:true});let resizeTimer;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(build,150);});motion.addEventListener('change',build);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build,{once:true});else build();
 })();
