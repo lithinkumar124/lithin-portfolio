@@ -1,0 +1,10 @@
+.glass-layer{position:fixed;top:0;left:0;width:100%;z-index:19;pointer-events:none;perspective:1100px;contain:layout style;isolation:isolate;overflow:visible}
+.glass-layer[hidden]{display:none}
+.glass-shard{position:absolute;inset:0;will-change:transform,opacity;backface-visibility:hidden;transform-style:preserve-3d;background:#0b0b10}
+.glass-face.hero{position:absolute;inset:0;width:100%;margin:0;background:#0b0b10;pointer-events:none;contain:layout style}
+.glass-face .hero-copy{pointer-events:none}
+.glass-face a,.glass-face button{pointer-events:none}
+.glass-source-hidden{visibility:hidden}
+.shard-edge{position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;overflow:visible;opacity:0}
+.shard-edge polygon{fill:#b8d9ff04;stroke:#e5f0ffb3;stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){.glass-layer{display:none!important}.glass-source-hidden{visibility:visible}}
