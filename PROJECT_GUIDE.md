@@ -1,35 +1,97 @@
-# Understanding the AI lab
+# Engineering guide
 
-These projects were built with AI assistance. Describe that accurately, and learn the code before discussing implementation choices in interviews.
+## Architecture and persistence
 
-## ContextLens
+- dist/index.html selects this app; dist/products.js contains a shared studio runtime with lazy model loading.
+- dist/product-core.js contains pure geometry/detection/routing algorithms.
+- worker/router.mjs serves the API and fixed model resource; server.cjs adapts it to Node HTTP and SQLite.
+- drizzle/0000_experiments.sql creates the schema; tests/ covers algorithm edge cases and browser workspace isolation.
 
-Pipeline: split paragraphs into overlapping word chunks, lowercase and tokenize, remove stop words, calculate document frequencies, form TF-IDF vectors, and rank by cosine similarity. The interface returns verbatim passages and matching terms, so visitors can inspect the evidence.
+Run Node.js 24+ with `npm start` (http://127.0.0.1:4173), then `npm test`. No paid keys or npm install are required; first-use inference needs internet access to the pinned runtime/model sources. Only RoadWatch requests the ONNX model proxy.
 
-Try an out-of-vocabulary query; it should abstain. Try synonymous words; lexical matching can miss them. A useful next extension is comparing this baseline with embeddings using a labeled relevance dataset. Never describe the current implementation as semantic retrieval or generative question answering.
+SQLite is created in ignored data/ and survives local server restarts. Hosted demos use the portfolio's D1 database and the same API. A random browser key partitions saved records; it is a demo capability, not a signed-in user account. Do not save confidential data. GitHub hosts source code, not a running database. A deployment needs persistent storage, HTTPS and abuse controls before broader production use.
 
-Discuss: why inverse document frequency matters, the effect of chunk boundaries, why cosine normalizes vector length, and how retrieval precision differs from answer correctness.
+API: GET /api/health; GET/POST /api/projects/SLUG/experiments; GET /api/projects/SLUG/experiments/:id. Requests require X-Workspace-Key (browser UUID). SQL is parameterized; writes validate body size, JSON and origin. There is a 25-record-per-workspace/project retention cap.
 
-## SignalSense
+## Honest project scope
 
-Pipeline: aggregate token counts by class, apply Laplace smoothing, compute class log priors and word log likelihoods, and normalize the two scores using a stable exponential calculation. Unknown words are ignored; wholly unfamiliar input returns an unknown result. Token log-odds expose which known words favor each class.
+Built for Pulla Lithin Kumar with AI-assisted development. Upstream model training and library work are explicitly credited in THIRD_PARTY_NOTICES.md. Learn the pipeline, modify it, gather evaluation evidence and explain the tradeoffs; do not claim pretrained models or upstream research as independently authored work. These repositories do not claim acceptance by any employer or guaranteed recruitment outcomes.
 
-Try a positive review, a negative review, an unfamiliar domain, negation, and sarcasm. Add custom examples and observe retraining. The built-in dataset is intentionally small and synthetic, so model scores cannot be advertised as real-world accuracy.
 
-Discuss: conditional independence, smoothing, log space, class imbalance, calibration, data leakage, and held-out evaluation. Useful extensions include n-grams, a real licensed dataset, and a fixed train/test split.
+# RoadWatch
 
-## ClusterLab
+## Working pipeline
 
-Pipeline: initialize centers, assign each point to its nearest center using squared Euclidean distance, update centers to assigned means, and repeat until movement is small. An empty cluster keeps its prior center. The interface reports sum of squared distances, iteration count, and point count.
+1. Decode a JPEG, PNG or WebP (12 MB / 24 MP limit).
+2. Letterbox RGB input to 640 by 640 with padding value 114, normalize to float32 NCHW.
+3. Fetch the fixed ONNX release through the same-origin proxy and verify SHA-256.
+4. Run ONNX Runtime Web in a Web Worker with one WASM thread, keeping inference off the main UI thread.
+5. Decode four-class YOLO output, filter by user threshold, perform class-aware non-maximum suppression, and undo the letterbox transform.
+6. Draw reviewable boxes; export JSON or an annotated PNG; save only the report and settings.
 
-Try changing K, generating new samples, adding outliers, clearing the canvas, and running with fewer points than centers. Understand why feature scale, initialization and outliers matter. K-means does not discover a universal correct number of groups or guarantee the global optimum.
+## What to explain in an interview
 
-Discuss: objective function, local minima, convergence, empty cluster policies, K-means++ initialization and silhouette analysis.
+Explain why letterboxing preserves aspect ratio, why score threshold and IoU threshold solve different problems, why NMS is class-aware, and why the main thread should not block on WASM inference. The worker receives transferable pixel tensors. Explain download integrity and why pinning the model release matters.
 
-## EvalStudio
+The detector recognizes longitudinal, transverse and alligator cracks plus potholes. It is an imperfect upstream research baseline. Low recall means an empty result does not mean a road is safe. Model confidence is not physical severity. The included Czech sample currently produces a crack detection at the default threshold; do not claim it demonstrates reliable pothole recall.
 
-Inputs are a score in [0,1] and binary ground-truth label. Prediction is positive when score >= threshold. Count TP/FP/TN/FN before deriving precision, recall, accuracy and F1. The histogram shows score distribution and the matrix exposes error types. Export JSON to reproduce a chosen threshold's metrics.
+## Evaluation plan
 
-Try all-positive predictions, all-negative predictions, imbalanced examples and malformed CSV. Zero-denominator precision/recall is explicitly defined as zero. No model training occurs in this project.
+Use consented local road imagery and held-out RDD2022 splits. Track per-class precision, recall, mAP, false negatives and device latency. Stratify by weather, lighting and camera domain. Compare against the upstream baseline before changing the model. No such new evaluation or retraining is claimed in this repository. Future work includes active-learning review, location consent, calibration and human repair prioritization.
 
-Discuss: the business cost of false positives versus false negatives, choosing thresholds on validation data, the danger of selecting a threshold on the test set, and why accuracy can be misleading for imbalanced data.
+
+# AccessLens
+
+## Working pipeline
+
+Tesseract.js runs OCR in its worker, producing recognized words, text and model confidence. COCO-SSD is a separate optional object detection task with annotated boxes; it is not a generative scene description. The browser SpeechSynthesis API reads the result at the selected rate. Voice availability depends on the device. Reports can be exported and saved without the original image.
+
+The station sign is generated on canvas, then passed to the actual OCR model. Text is not filled from a sample answer. Uploads support JPEG, PNG and WebP with size limits.
+
+## What to explain in an interview
+
+Explain OCR segmentation versus object detection, why OCR confidence is not calibrated accuracy, and how local processing changes privacy and memory requirements. Explain lazy-loading model dependencies, explicit loading/error states, speech cancellation and escaping OCR text before rendering HTML.
+
+This is an assistive reading prototype, not obstacle avoidance or independent navigation. It can omit words, misread critical text and miss objects outside COCO's classes. It does not diagnose disability or claim user-study validation.
+
+## Evaluation plan
+
+Measure character/word error rate on consented printed signs with varied blur, rotation and illumination; measure detection precision/recall by object class. Test keyboard use and screen readers with users, and check speech intelligibility. Compare preprocessing approaches without leaking test examples into tuning. Future work: language selection, perspective rectification, document layout reading and explicit image quality feedback.
+
+
+# FitMirror
+
+## Working pipeline
+
+FaceMesh estimates 468 face landmarks. A temporary canvas gives inference consistent pixel dimensions independently of CSS image sizing. The fitting transform uses the outer eye landmarks for center/span/roll and nose offset for an approximate yaw. The renderer maps these coordinates to an orthographic 3D scene over an object-fit-contained portrait.
+
+Frames are procedural Three.js geometry: torus or extruded square rims, bridge, lenses and temples. Finish, style and scale update the geometry/material. An optional camera loop is throttled and never runs overlapping inference; it stops when hidden. Camera permission is requested only after the visitor clicks Start camera. Export composites the photo and renderer. Saved sessions contain only design settings, not images or biometrics.
+
+## What to explain in an interview
+
+Explain coordinate systems (natural image, inference canvas, CSS viewport and 3D scene), letterbox offsets, head roll versus yaw, material disposal, WebGL lifecycle and why camera inference must be throttled. A unit test checks eye alignment math, but visual alignment must also be tested on consented photos.
+
+This is a visual product preview, not calibrated prescription or physical sizing. It has no face occlusion mesh, exact camera calibration or catalog integration. Strong pose changes, low light and existing glasses can affect alignment. No commercial conversion uplift or measurement accuracy is claimed.
+
+## Evaluation plan
+
+Use a consented diverse portrait set with manual eye annotations and measure alignment pixel error normalized by eye span; include head rotations and difficult lighting. Measure inference/renderer latency on mobile devices and inspect memory over repeated style changes. Future work: occlusion, pose smoothing in camera mode, calibrated sizing and licensed product assets.
+
+
+# RelayOps
+
+## Working pipeline
+
+A 24 by 24 synthetic road graph supports blocked cells, a depot and up to 20 deliveries with demand and priority. A* uses Manhattan distance and four-neighbor moves to find shortest paths around obstacles. A greedy dispatch heuristic selects reachable jobs by priority per travel distance, respects vehicle capacity, returns each trip to the depot and explicitly reports unserved jobs.
+
+The canvas displays actual computed paths. Change closures, depot, capacity or a CSV manifest and replan. The dashboard compares route cost with an unblocked-network baseline; the heuristic can choose a different order, so this is not a proof of optimization quality. Export and database snapshots contain the complete synthetic scenario.
+
+## What to explain in an interview
+
+Explain admissibility of Manhattan distance for a four-neighbor unit-cost grid, why the shortest path between stops does not solve global vehicle routing, and why greedy priority/distance is a heuristic. Explain complexity, capacity feasibility, unreachable nodes and why each route must return home.
+
+This is original application algorithm code, not a municipal deployment or emergency dispatch system. No real travel-time, traffic API or optimality guarantee is included. Test cases cover obstacles, unreachable nodes, capacity and depot return. Empty CSV fields and duplicate/blocked delivery positions are rejected.
+
+## Evaluation plan
+
+Generate reproducible seeded scenarios and compare delivery rate, route length and priority-weighted lateness with nearest-neighbor and OR-Tools baselines. Future work: time windows, multi-depot fleets, real road-network import and measured optimality gaps. Keep live emergency or customer data outside this demo.

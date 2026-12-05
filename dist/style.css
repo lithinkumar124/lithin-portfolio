@@ -7,4 +7,3 @@
 
 /* Keep standalone titles and evaluation metrics inside narrow phone dialogs. */
 .section>h1{font-size:clamp(2rem,10vw,4.375rem)!important;overflow-wrap:anywhere}.metric-row{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{min-width:0}@media(max-width:380px){.metric b{font-size:22px}.metric small{overflow-wrap:anywhere}.demo-panel{min-width:0}}
-

@@ -1,7 +1,13 @@
-const projects=new Set(['contextlens','signalsense','clusterlab','evalstudio']);
+const projects=new Set(['contextlens','signalsense','clusterlab','evalstudio','roadwatch','accesslens','fitmirror','relayops']);
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 export async function route(request,env){
  const url=new URL(request.url),path=url.pathname;
+ if(path==='/resources/road-model.onnx'){
+  if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed'},405);
+  const upstream=await fetch('https://github.com/Tamer1020/road-damage-detection/releases/download/v0.1.0/road_damage_640.onnx',{cf:{cacheEverything:true,cacheTtl:86400}});
+  if(!upstream.ok)return json({error:'The upstream model is temporarily unavailable'},502);
+  return new Response(request.method==='HEAD'?null:upstream.body,{headers:{'Content-Type':'application/octet-stream','Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'}});
+ }
  if(path==='/api/health')return json({status:'ok',database:env.DB?'connected':'unavailable'});
  if(!path.startsWith('/api/'))return null;
  const match=path.match(/^\/api\/projects\/([^/]+)\/experiments(?:\/([a-f0-9-]{36}))?$/);
